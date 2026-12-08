@@ -718,7 +718,7 @@ $('entryForm').onsubmit=e=>{
     if(activeTabIndex===1)renderCalendar();
     const noNutri=(record.protein===0&&record.carbs===0&&record.fat===0&&record.fiber===0);
     if(noNutri&&record.kcal>0&&aiCfg.key){
-      backgroundFillNutrients(key(current),savedIdx,record.name,record.kcal);
+      backgroundFillNutrients(key(current),savedIdx,record.name,record.kcal,record.grams);
     }
   }
 };
@@ -833,9 +833,11 @@ async function requestAiNutrition(promptText,imgDataUrl){
   }
 }
 
-async function backgroundFillNutrients(dateKey,foodIdx,name,kcal){
+async function backgroundFillNutrients(dateKey,foodIdx,name,kcal,grams){
   if(!aiCfg.key)return;
-  const prompt=`用户记录了食物「${name}」，已知其总热量约为 ${kcal} kcal。请以 ${kcal} kcal 为基准，估算这一份大约含有多少克蛋白质(protein)、碳水化合物(carbs)、脂肪(fat)和膳食纤维(fiber)。只返回纯JSON，格式：{"protein":12.0,"carbs":45.0,"fat":8.5,"fiber":3.0}`;
+  const gNum=Number(grams)||0;
+  const gHint=gNum>0?`，食物总重量为 ${gNum} g（注意所有营养素克数之和不能超过 ${gNum} g）`:'';
+  const prompt=`用户记录了食物「${name}」，已知其总热量约为 ${kcal} kcal${gHint}。请以 ${kcal} kcal 为基准，估算这一份大约含有多少克蛋白质(protein)、碳水化合物(carbs)、脂肪(fat)和膳食纤维(fiber)。只返回纯JSON，格式：{"protein":12.0,"carbs":45.0,"fat":8.5,"fiber":3.0}`;
   try{
     const text=await requestAiNutrition(prompt,'');
     const m=text.match(/\{[\s\S]*\}/);
@@ -843,10 +845,15 @@ async function backgroundFillNutrients(dateKey,foodIdx,name,kcal){
     const parsed=JSON.parse(m[0]);
     const target=data[dateKey]?.foods?.[foodIdx];
     if(!target||target.name!==name)return;
-    target.protein=Number(parsed.protein)||0;
-    target.carbs=Number(parsed.carbs)||0;
-    target.fat=Number(parsed.fat)||0;
-    target.fiber=Number(parsed.fiber)||0;
+    let p=Number(parsed.protein)||0,c=Number(parsed.carbs)||0,f=Number(parsed.fat)||0,fib=Number(parsed.fiber)||0;
+    if(gNum>0&&(p+c+f+fib)>gNum){
+      const ratio=gNum/(p+c+f+fib);
+      p=Math.round(p*ratio*10)/10;
+      c=Math.round(c*ratio*10)/10;
+      f=Math.round(f*ratio*10)/10;
+      fib=Math.round(fib*ratio*10)/10;
+    }
+    target.protein=p;target.carbs=c;target.fat=f;target.fiber=fib;
     save();
     if(key(current)===dateKey)render();
   }catch(e){}
