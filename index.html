@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>简食记</title>
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--ink:#252723;--muted:#858980;--line:#eceee8;--accent:#748b75;--soft:#edf2ec;--warn:#a45c54}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.app{max-width:560px;margin:0 auto;padding:calc(25px + env(safe-area-inset-top)) 18px calc(44px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px}
+h1{font-size:25px;letter-spacing:.02em;margin:0;font-weight:650}
+.sub{font-size:13px;color:var(--muted);margin-top:6px}
+.header-btn{border:1px solid var(--line);background:#fff;color:var(--accent);padding:7px 12px;border-radius:10px;font-size:12px;cursor:pointer;font-weight:550;white-space:nowrap}
+.nav{display:flex;gap:6px;background:#eeefea;padding:4px;border-radius:12px;margin-bottom:20px}
+.nav button{flex:1;border:0;background:transparent;color:var(--muted);padding:10px 8px;border-radius:9px;font-size:13px;cursor:pointer}
+.nav button.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px #2221}
+.date-nav{display:flex;align-items:center;gap:10px}
+.icon-btn{border:1px solid var(--line);background:#fff;width:32px;height:32px;border-radius:50%;font-size:18px;color:#596257;cursor:pointer}
+.date{font-size:13px;font-weight:600;min-width:100px;text-align:center}
+.summary,.card,.calendar-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:13px}
+.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:8px}
+.section-title{font-size:15px;font-weight:650}
+.edit{border:0;background:transparent;color:var(--accent);font-size:13px;cursor:pointer}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#fafbf9;border-radius:13px;padding:13px}
+.metric-label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.metric-value{font-size:24px;font-weight:650;letter-spacing:-.03em}
+.metric-value small{font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
+.nutri-rings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ring-card{background:#fafbf9;border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px}
+.ring-wrap{position:relative;width:54px;height:54px;flex:none}
+.ring-svg{width:54px;height:54px;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:#e5eae5;stroke-width:6}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .35s ease}
+.ring-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:650;color:var(--ink)}
+.ring-meta{min-width:0}
+.ring-title{font-size:12px;font-weight:600;color:var(--ink)}
+.ring-sub{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.35}
+.ring-sub b{color:#405a43;font-weight:600}
+.nutri-analysis b{color:#2d422e}
+.weight-chart-wrap{margin-top:4px}
+.weight-chart-svg{width:100%;height:185px;display:block;overflow:visible}
+.weight-empty{color:var(--muted);font-size:12px;padding:18px 0;text-align:center}
+.weight-value{font-size:15px;font-weight:600}
+.weight-value span{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+.swipe-item{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.swipe-item:last-child{border-bottom:0}
+.swipe-del{position:absolute;top:0;right:0;bottom:0;width:72px;background:#c2645a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:pointer}
+.swipe-front{position:relative;z-index:1;background:var(--card);display:flex;justify-content:space-between;align-items:center;padding:11px 0;gap:10px;transition:transform .2s ease;cursor:pointer;touch-action:pan-y;user-select:none}
+.entry-main{display:flex;align-items:center;gap:10px;min-width:0}
+.thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#f1f2ee;flex:none}
+.entry-name{font-size:14px;font-weight:550;overflow-wrap:anywhere}
+.entry-note{font-size:12px;color:var(--muted);margin-top:4px}
+.entry-kcal{font-size:13px;font-weight:600;white-space:nowrap}
+.empty{color:#a0a49b;font-size:13px;padding:13px 0}
+.add-btn{width:100%;border:1px dashed #cbd3c8;border-radius:12px;background:#fbfcfa;color:var(--accent);padding:11px;font-size:13px;cursor:pointer;margin-top:8px}
+.hidden{display:none!important}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.month-title{font-size:16px;font-weight:650}
+.weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.weekdays div{text-align:center;color:var(--muted);font-size:11px;padding:6px 0}
+.day{min-height:64px;border:1px solid transparent;border-radius:10px;background:#fafbf9;padding:6px 1px 5px;text-align:center;cursor:pointer;color:var(--ink);overflow:hidden}
+.day.blank{background:transparent;cursor:default}
+.day.selected{border-color:var(--accent);background:var(--soft)}
+.day.today .day-num{color:var(--accent);font-weight:750}
+.day-num{font-size:13px}
+.day-kcal{margin-top:5px;line-height:1.15;color:var(--muted)}
+.day-kcal .kcal-num{display:block;font-size:10px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.day-kcal .kcal-unit{display:block;font-size:8px;color:var(--muted)}
+.calendar-hint{font-size:11px;color:var(--muted);margin-top:12px}
+dialog{border:0;border-radius:18px;padding:21px;width:min(calc(100% - 30px),410px);box-shadow:0 18px 60px #20282024;max-height:90vh;overflow:auto;background:#fff;color:var(--ink)}
+dialog::backdrop{background:#1c241c55}
+dialog h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-size:12px;color:var(--muted);margin:11px 0 5px}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:none;background:#fcfcfa;color:var(--ink)}
+input:focus,select:focus{border-color:#9eaf9d}
+input[type=file]{font-size:12px;padding:9px}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode-switch{display:flex;gap:6px;background:#f0f2ec;padding:4px;border-radius:10px;margin:10px 0 4px}
+.mode-switch button{flex:1;border:0;background:transparent;color:var(--muted);padding:7px 6px;border-radius:7px;font-size:12px;cursor:pointer}
+.mode-switch button.active{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px #2221}
+.ai-box{background:var(--soft);border-radius:12px;padding:11px;margin-top:10px}
+.ai-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.preview{width:68px;height:68px;object-fit:cover;border-radius:10px;display:none;border:1px solid var(--line)}
+.ai-btn{border:0;background:var(--accent);color:#fff;padding:8px 12px;border-radius:9px;font-size:12px;cursor:pointer;font-weight:550}
+.ai-btn:disabled{opacity:.6;cursor:not-allowed}
+.ai-status{font-size:11px;color:#4f6450;margin-top:6px;line-height:1.4}
+.actions{display:flex;gap:9px;margin-top:18px}
+.actions button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.actions .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.delete{color:var(--warn)!important}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2d362d;color:#fff;padding:9px 16px;border-radius:999px;font-size:12px;z-index:99;box-shadow:0 6px 20px #0003}
+footer{text-align:center;color:#a1a59c;font-size:11px;margin-top:22px}
+@media(min-width:600px){.app{padding-top:34px}.day{min-height:70px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <div><h1>每日记录</h1><div class="sub">记录每日饮食、营养与体重变化</div></div>
+  <button class="header-btn" id="openAiSettings">✨ AI 识图设置</button>
+</header>
+<div class="nav">
+  <button id="recordTab" class="active">每日记录</button>
+  <button id="calendarTab">热量日历</button>
+  <button id="weightTab">体重趋势</button>
+</div>
+
+<section id="recordPage">
+  <div class="topline">
+    <div class="date-nav"><button class="icon-btn" id="prevDay" aria-label="前一天">‹</button><div class="date" id="dateLabel"></div><button class="icon-btn" id="nextDay" aria-label="后一天">›</button></div>
+    <button class="edit" id="goCalendar">查看日历 →</button>
+  </div>
+  <section class="summary">
+    <div class="topline"><div class="section-title">今日概览</div><button class="edit" id="weightEdit">记录体重</button></div>
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">食物摄入</div><div class="metric-value" id="intake">0<small>kcal</small></div></div>
+      <div class="metric"><div class="metric-label">今日体重</div><div class="metric-value" id="weightValue"></div></div>
+    </div>
+
+  </section>
+  <section class="card">
+    <div class="topline"><div class="section-title">吃了什么</div><button class="edit" id="addFoodTop">＋ 添加</button></div>
+    <div id="foodList"></div><button class="add-btn" id="addFood">＋ 添加食物（支持拍照识热量）</button>
+  </section>
+
+</section>
+
+<section id="calendarPage" class="hidden">
+  <div class="calendar-card">
+    <div class="calendar-head">
+      <button class="icon-btn" id="prevMonth" aria-label="上个月">‹</button>
+      <div class="month-title" id="monthLabel"></div>
+      <button class="icon-btn" id="nextMonth" aria-label="下个月">›</button>
+    </div>
+    <div class="weekdays"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+    <div class="calendar-hint">日期下方显示当天食物摄入热量。点击日期可查看或编辑当天记录。</div>
+  </div>
+</section>
+
+<section id="weightPage" class="hidden">
+  <section class="summary">
+    <div class="topline"><div class="section-title">体重趋势</div><button class="edit" id="addWeightFromPage">＋ 记录体重</button></div>
+    <div class="metric">
+      <div class="metric-label">最新体重</div>
+      <div class="metric-value" id="latestWeightMetric"></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="topline"><div class="section-title">体重趋势图</div><span class="sub" style="margin:0" id="weightRangeHint">近几次记录</span></div>
+    <div id="weightChartBox" class="weight-chart-wrap"></div>
+  </section>
+  <section class="card">
+    <div class="topline"><div class="section-title">历史体重记录</div></div>
+    <div id="weightHistoryList"></div>
+  </section>
+</section>
+<footer>记录用于了解日常饮食、营养与体重趋势，不设强制排名。</footer>
+</main>
+
+<!-- 添加食物 / 活动弹窗 -->
+<dialog id="entryDialog">
+<h2 id="dialogTitle">添加食物</h2>
+<form id="entryForm">
+<div id="foodFields">
+  <label for="foodImage">食物拍照 / 上传图片（传图后可自动问 AI）</label>
+  <input id="foodImage" type="file" accept="image/*">
+  <div class="ai-box" id="aiBox">
+    <div class="ai-row">
+      <img id="imagePreview" class="preview" alt="图片预览">
+      <div style="flex:1;min-width:140px">
+        <button type="button" class="ai-btn" id="btnAiAnalyze">✨ 问 AI 算热量与营养</button>
+        <div class="ai-status" id="aiStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <label for="entryName">食物名称</label>
+  <input id="entryName" maxlength="50" placeholder="例如：番茄鸡蛋拌饭（或让 AI 自动填）">
+
+  <div class="row-2">
+    <div>
+      <label for="entryGrams">吃了多少克（可选）</label>
+      <input id="entryGrams" type="number" min="0" max="100000" step="1" placeholder="如：150">
+    </div>
+    <div>
+      <label for="entryPer100">每100克 kJ（可选）</label>
+      <input id="entryPer100" type="number" min="0" max="10000" step="0.1" placeholder="如：218">
+    </div>
+  </div>
+
+  <label for="entryKcal">最终总热量（kcal，可直接填或自动算）</label>
+  <input id="entryKcal" type="number" min="0" max="99999" step="0.1" placeholder="直接写大卡，如 450">
+
+
+</div>
+
+
+<div class="actions"><button type="button" id="cancelEntry">取消</button><button class="primary" type="submit">保存</button></div>
+</form>
+</dialog>
+
+<!-- 体重弹窗 -->
+<dialog id="weightDialog">
+<h2>记录体重</h2>
+<form id="weightForm">
+  <label for="weightDateInput">日期</label>
+  <input id="weightDateInput" type="date">
+  <label for="weightInput">体重（kg）</label>
+  <input id="weightInput" type="number" min="0" max="500" step="0.1" placeholder="例如：58.5">
+  <div class="actions"><button type="button" id="cancelWeight">取消</button><button class="primary" type="submit">保存</button></div>
+</form>
+</dialog>
+
+<!-- AI 设置弹窗 -->
+<dialog id="aiDialog">
+<h2>AI 识图设置</h2>
+<form id="aiForm">
+  <label for="aiProvider">AI 接口类型</label>
+  <select id="aiProvider">
+    <option value="gemini">Google Gemini（推荐，免费额度高）</option>
+    <option value="openai">OpenAI 兼容接口（智谱免费 / DeepSeek / 通义千问）</option>
+  </select>
+  <div id="openaiExtra" class="hidden">
+    <label for="aiBaseUrl">接口地址（Base URL）</label>
+    <input id="aiBaseUrl" placeholder="例如：https://dashscope.aliyuncs.com/compatible-mode/v1">
+    <label for="aiModel">模型名称</label>
+    <input id="aiModel" placeholder="例如：qwen-vl-plus">
+  </div>
+  <label for="aiKey">API Key（仅保存在你自己的手机本地）</label>
+  <input id="aiKey" type="password" placeholder="粘贴你的 API Key；留空则使用演示模式">
+
+  <div class="actions"><button type="button" id="cancelAi">取消</button><button class="primary" type="submit">保存设置</button></div>
+</form>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const today=new Date();today.setHours(0,0,0,0);
+let current=new Date(today),monthView=new Date(today.getFullYear(),today.getMonth(),1),data={};
+let aiCfg={provider:'gemini',baseUrl:'',model:'',key:'',proteinGoal:60,fiberGoal:25};
+try{data=JSON.parse(localStorage.getItem('daily-record-data-v2')||localStorage.getItem('daily-record-data')||'{}')}catch(e){data={}}
+try{aiCfg=Object.assign(aiCfg,JSON.parse(localStorage.getItem('daily-record-ai-cfg')||'{}'))}catch(e){}
+
+let mode='food',editingFoodIndex=-1,imageData='',aiNutrients={protein:0,fiber:0},toastTimer=null;
+const showToast=msg=>{const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2600);};
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dayData=()=>data[key(current)]||(data[key(current)]={foods:[],activities:[],weight:''});
+const save=()=>{try{localStorage.setItem('daily-record-data-v2',JSON.stringify(data));return true;}catch(e){showToast('图片过大导致存储空间不足，请换小一点的图片');return false;}};
+const fmt=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+const totalFoods=x=>(x.foods||[]).reduce((s,v)=>s+Number(v.kcal||0),0);
+const totalNutrient=(x,field)=>(x.foods||[]).reduce((s,v)=>s+Number(v[field]||0),0);
+
+function render(){
+  $('dateLabel').textContent=fmt(current);
+  const x=dayData();
+  const kcal=totalFoods(x);
+  $('intake').innerHTML=`${Math.round(kcal*10)/10}<small>kcal</small>`;
+  $('weightValue').innerHTML=x.weight?`${x.weight}<small>kg</small>`:'';
+  renderList('foodList',x.foods||[],'food');
+  renderWeightChart();
+}
+
+
+
+
+function renderWeightChart(){
+  const box=$('weightChartBox');
+  const histEl=$('weightHistoryList');
+  const pts=Object.keys(data)
+    .filter(k=>data[k]&&data[k].weight!==undefined&&data[k].weight!==''&&!isNaN(Number(data[k].weight)))
+    .sort()
+    .map(k=>({date:k,val:Number(data[k].weight)}));
+
+  if(!pts.length){
+    $('latestWeightMetric').innerHTML='';
+    $('weightRangeHint').textContent='';
+    box.innerHTML='<div class="weight-empty">点击上方「＋ 记录体重」后，这里会生成体重趋势图</div>';
+    histEl.innerHTML='<div class="empty">还没有体重记录</div>';
+    return;
+  }
+
+  const latest=pts[pts.length-1];
+  $('latestWeightMetric').innerHTML=`${latest.val}<small>kg</small>`;
+  const recent=pts.slice(-14);
+
+  const vals=recent.map(p=>p.val);
+  let min=Math.min(...vals),max=Math.max(...vals);
+  if(max===min){min=Math.max(0,min-2);max=max+2;}
+  else{const pad=(max-min)*0.22;min=Math.max(0,min-pad);max=max+pad;}
+
+  const W=340,H=180,padL=24,padR=24,padT=24,padB=28;
+  const cw=W-padL-padR,ch=H-padT-padB;
+  const coords=recent.map((p,i)=>({
+    x:recent.length===1?W/2:padL+(cw*i)/(recent.length-1),
+    y:padT+ch*(1-(p.val-min)/(max-min)),
+    val:p.val,
+    label:p.date.slice(5).replace('-','/')
+  }));
+
+  $('weightRangeHint').textContent=recent.length===1
+    ? `${coords[0].label}（再记 1 天即可连成折线）`
+    : `${coords[0].label} - ${coords[coords.length-1].label}`;
+
+  const linePts=coords.map(c=>`${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const areaPts=coords.length>=2
+    ? `${coords[0].x.toFixed(1)},${H-padB} ${linePts} ${coords[coords.length-1].x.toFixed(1)},${H-padB}`
+    : '';
+  const dots=coords.map((c,i)=>{
+    const showLbl=(i===0||i===coords.length-1||recent.length<=7);
+    return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#fff" stroke="#748b75" stroke-width="2.4"/>`+
+      (showLbl?`<text x="${c.x.toFixed(1)}" y="${(c.y-9).toFixed(1)}" text-anchor="middle" font-size="10" fill="#252723" font-weight="650">${c.val}</text>`:'')+
+      (showLbl?`<text x="${c.x.toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9.5" fill="#858980">${c.label}</text>`:'');
+  }).join('');
+
+  box.innerHTML=`<svg class="weight-chart-svg" viewBox="0 0 ${W} ${H}">
+    <defs><linearGradient id="wGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#748b75" stop-opacity="0.22"/><stop offset="100%" stop-color="#748b75" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#eceee8" stroke-width="1"/>
+    ${areaPts?`<polygon points="${areaPts}" fill="url(#wGrad)"/>`:''}
+    ${coords.length>=2?`<polyline fill="none" stroke="#748b75" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${linePts}"/>`:`<line x1="${padL}" y1="${coords[0].y.toFixed(1)}" x2="${W-padR}" y2="${coords[0].y.toFixed(1)}" stroke="#dce4dc" stroke-width="1.5" stroke-dasharray="4 4"/>`}
+    ${dots}
+  </svg>`;
+
+  histEl.innerHTML='';
+  pts.slice().reverse().forEach(p=>{
+    const row=document.createElement('div');row.className='swipe-item';
+    const delBtn=document.createElement('div');delBtn.className='swipe-del';delBtn.textContent='删除';
+    delBtn.onclick=()=>{if(data[p.date]){data[p.date].weight='';save();render();}};
+    const front=document.createElement('div');front.className='swipe-front';
+    const left=document.createElement('div');left.innerHTML=`<div class="entry-name">${p.date}</div>`;
+    const val=document.createElement('div');val.className='entry-kcal';val.textContent=`${p.val} kg`;
+    front.append(left,val);
+    attachSwipe(row,front,()=>openWeightModal(p.date));
+    row.append(delBtn,front);histEl.append(row);
+  });
+}
+
+
+let activeSwipeClose=null;
+function attachSwipe(itemEl,frontEl,onTap){
+  let startX=0,startY=0,curX=0,isOpen=false,moved=false,down=false;
+  const setX=x=>{frontEl.style.transform=`translateX(${x}px)`;};
+  const close=()=>{isOpen=false;frontEl.style.transition='transform .2s ease';setX(0);};
+  const open=()=>{
+    if(activeSwipeClose&&activeSwipeClose!==close)activeSwipeClose();
+    activeSwipeClose=close;
+    isOpen=true;frontEl.style.transition='transform .2s ease';setX(-72);
+  };
+  const onStart=(x,y)=>{
+    down=true;moved=false;startX=x;startY=y;curX=isOpen?-72:0;
+    frontEl.style.transition='none';
+  };
+  const onMove=(x,y)=>{
+    if(!down)return;
+    const dx=x-startX,dy=y-startY;
+    if(!moved&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>6){down=false;close();return;}
+    if(Math.abs(dx)>5)moved=true;
+    if(!moved)return;
+    const next=Math.max(-78,Math.min(0,curX+dx));
+    setX(next);
+  };
+  const onEnd=(x)=>{
+    if(!down)return;
+    down=false;
+    const dx=x-startX;
+    if(!moved){
+      if(isOpen)close();
+      else onTap();
+      return;
+    }
+    const finalPos=curX+dx;
+    if(finalPos<-30)open();
+    else close();
+  };
+  frontEl.addEventListener('touchstart',e=>{if(e.touches[0])onStart(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  frontEl.addEventListener('touchmove',e=>{if(e.touches[0])onMove(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  frontEl.addEventListener('touchend',e=>{if(e.changedTouches[0])onEnd(e.changedTouches[0].clientX);});
+  frontEl.addEventListener('mousedown',e=>{if(e.button!==0)return;onStart(e.clientX,e.clientY);
+    const mm=ev=>onMove(ev.clientX,ev.clientY);
+    const mu=ev=>{document.removeEventListener('mousemove',mm);document.removeEventListener('mouseup',mu);onEnd(ev.clientX);};
+    document.addEventListener('mousemove',mm);document.addEventListener('mouseup',mu);
+  });
+}
+function renderList(id,items,type){
+  const el=$(id);el.innerHTML='';
+  if(!items.length){el.innerHTML='<div class="empty">还没有记录</div>';return;}
+  items.forEach((v,i)=>{
+    const row=document.createElement('div');row.className='swipe-item';
+    const delBtn=document.createElement('div');delBtn.className='swipe-del';delBtn.textContent='删除';
+    delBtn.onclick=()=>{dayData().foods.splice(i,1);save();render();};
+    const front=document.createElement('div');front.className='swipe-front';
+    const left=document.createElement('div');left.className='entry-main';
+    if(v.image){const img=document.createElement('img');img.className='thumb';img.src=v.image;img.alt='食物图片';left.append(img);}
+    const info=document.createElement('div');
+    const name=document.createElement('div');name.className='entry-name';name.textContent=v.name;
+    const note=document.createElement('div');note.className='entry-note';
+    const parts=[];
+    if(v.grams)parts.push(`${v.grams}g`);
+    if(v.per100!==undefined&&v.per100!=='')parts.push(`${v.per100} kJ/100g`);
+    if(v.protein)parts.push(`蛋白 ${v.protein}g`);
+    if(v.fiber)parts.push(`纤维 ${v.fiber}g`);
+    note.textContent=parts.length?parts.join(' · '):'';
+    info.append(name);
+    if(note.textContent)info.append(note);
+    left.append(info);
+    const kcal=document.createElement('div');kcal.className='entry-kcal';kcal.textContent=`${Number(v.kcal).toLocaleString()} kcal`;
+    front.append(left,kcal);
+    attachSwipe(row,front,()=>openEditFood(i));
+    row.append(delBtn,front);el.append(row);
+  });
+}
+
+
+
+['entryGrams','entryPer100'].forEach(id=>$(id).addEventListener('input',()=>{
+  const g=Number($('entryGrams').value),p=Number($('entryPer100').value);
+  if(g>0&&$('entryPer100').value!==''&&p>=0){
+    $('entryKcal').value=Math.round((g*p/100/4.184)*10)/10;
+  }
+}));
+
+function compressImage(file,cb){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const maxDim=900;
+      let w=img.width,h=img.height;
+      if(w>maxDim||h>maxDim){
+        if(w>h){h=Math.round(h*maxDim/w);w=maxDim;}
+        else{w=Math.round(w*maxDim/h);h=maxDim;}
+      }
+      const canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      cb(canvas.toDataURL('image/jpeg',0.78));
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+$('foodImage').onchange=e=>{
+  const file=e.target.files&&e.target.files[0];
+  if(!file){imageData='';$('imagePreview').style.display='none';return;}
+  if(!file.type.startsWith('image/'))return;
+  compressImage(file,dataUrl=>{
+    imageData=dataUrl;
+    $('imagePreview').src=imageData;
+    $('imagePreview').style.display='block';
+    $('aiStatus').textContent='';
+    if(aiCfg.key){analyzeWithAI();}
+  });
+};
+
+async function analyzeWithAI(){
+  if(!imageData){showToast('请先选择或拍摄一张食物图片');return;}
+  const btn=$('btnAiAnalyze');
+  const status=$('aiStatus');
+  if(!aiCfg.key){
+    // 演示模拟模式
+    btn.disabled=true;
+    status.textContent='未填 API Key，正在演示模拟识别…';
+    setTimeout(()=>{
+      $('entryName').value='鸡胸肉藜麦沙拉';
+      $('entryKcal').value='420';
+      aiNutrients={protein:32.5,fiber:7.4};
+      btn.disabled=false;
+      status.textContent='演示识别完成！可在右上角「AI 识图设置」填入你的 Key 启用真实识别。';
+    },600);
+    return;
+  }
+
+  btn.disabled=true;
+  status.textContent='正在请 AI 分析食物热量、蛋白质和膳食纤维…';
+  const prompt='请识别这张食物图片，估算整份食物的总热量(kcal)、蛋白质(g)和膳食纤维(g)。只返回纯JSON，格式：{"name":"食物名","kcal":450,"protein":20.5,"fiber":5.2}';
+  const b64=imageData.split(',')[1];
+
+  try{
+    let text='';
+    if(aiCfg.provider==='gemini'){
+      const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(aiCfg.key)}`;
+      const res=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]})
+      });
+      const json=await res.json();
+      if(json.error)throw new Error(json.error.message||'请求失败');
+      text=json.candidates?.[0]?.content?.parts?.[0]?.text||'';
+    }else{
+      const base=(aiCfg.baseUrl||'https://api.openai.com/v1').replace(/\/$/,'');
+      const model=aiCfg.model||'gpt-4o-mini';
+      const res=await fetch(`${base}/chat/completions`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':`Bearer ${aiCfg.key}`},
+        body:JSON.stringify({
+          model,
+          messages:[{role:'user',content:[{type:'text',text:prompt},{type:'image_url',image_url:{url:imageData}}]}]
+        })
+      });
+      const json=await res.json();
+      if(json.error)throw new Error(json.error.message||'请求失败');
+      text=json.choices?.[0]?.message?.content||'';
+    }
+    const match=text.match(/\{[\s\S]*\}/);
+    if(!match)throw new Error('AI 未返回标准数据');
+    const parsed=JSON.parse(match[0]);
+    if(parsed.name)$('entryName').value=parsed.name;
+    if(parsed.kcal!==undefined)$('entryKcal').value=parsed.kcal;
+    aiNutrients={protein:Number(parsed.protein)||0,fiber:Number(parsed.fiber)||0};
+    status.textContent='AI 已自动填好！你可以核对或微调后直接保存。';
+  }catch(err){
+    status.textContent='识别失败：'+(err.message||'请检查网络或 API Key');
+  }finally{
+    btn.disabled=false;
+  }
+}
+$('btnAiAnalyze').onclick=analyzeWithAI;
+
+function switchPage(which){
+  $('recordPage').classList.toggle('hidden',which!=='record');
+  $('calendarPage').classList.toggle('hidden',which!=='calendar');
+  $('weightPage').classList.toggle('hidden',which!=='weight');
+  $('recordTab').classList.toggle('active',which==='record');
+  $('calendarTab').classList.toggle('active',which==='calendar');
+  $('weightTab').classList.toggle('active',which==='weight');
+  if(which==='calendar')renderCalendar();
+  if(which==='weight')renderWeightChart();
+}
+$('recordTab').onclick=()=>switchPage('record');
+$('calendarTab').onclick=()=>switchPage('calendar');
+$('weightTab').onclick=()=>switchPage('weight');
+$('goCalendar').onclick=()=>switchPage('calendar');
+
+function renderCalendar(){
+  $('monthLabel').textContent=`${monthView.getFullYear()}年${monthView.getMonth()+1}月`;
+  const grid=$('calendarGrid');grid.innerHTML='';
+  const first=new Date(monthView.getFullYear(),monthView.getMonth(),1).getDay();
+  const count=new Date(monthView.getFullYear(),monthView.getMonth()+1,0).getDate();
+  for(let i=0;i<first;i++){const blank=document.createElement('div');blank.className='day blank';grid.append(blank);}
+  for(let n=1;n<=count;n++){
+    const d=new Date(monthView.getFullYear(),monthView.getMonth(),n),k=key(d),x=data[k]||{foods:[]};
+    const cell=document.createElement('button');
+    cell.className='day'+(key(current)===k?' selected':'')+(key(today)===k?' today':'');
+    const num=document.createElement('div');num.className='day-num';num.textContent=n;cell.append(num);
+    const kcal=document.createElement('div');kcal.className='day-kcal';const sum=totalFoods(x);
+    kcal.innerHTML=sum>0?`<span class="kcal-num">${Math.round(sum)}</span><span class="kcal-unit">kcal</span>`:'';cell.append(kcal);
+    cell.onclick=()=>{current=d;render();switchPage('record');};
+    grid.append(cell);
+  }
+}
+
+function openEntry(){
+  editingFoodIndex=-1;
+  imageData='';
+  $('dialogTitle').textContent='添加食物';
+  aiNutrients={protein:0,fiber:0};['entryName','entryGrams','entryPer100','entryKcal'].forEach(id=>$(id).value='');
+  $('foodImage').value='';$('imagePreview').style.display='none';
+  $('aiStatus').textContent='';
+  $('entryDialog').showModal();
+}
+function openEditFood(idx){
+  const item=(dayData().foods||[])[idx];
+  if(!item)return;
+  editingFoodIndex=idx;
+  imageData=item.image||'';
+  $('dialogTitle').textContent='修改食物';
+  $('entryName').value=item.name||'';
+  $('entryGrams').value=item.grams!==undefined&&item.grams!==''?item.grams:'';
+  $('entryPer100').value=item.per100!==undefined&&item.per100!==''?item.per100:'';
+  $('entryKcal').value=item.kcal!==undefined?item.kcal:'';
+  aiNutrients={protein:Number(item.protein)||0,fiber:Number(item.fiber)||0};
+  $('foodImage').value='';
+  if(imageData){$('imagePreview').src=imageData;$('imagePreview').style.display='block';}
+  else{$('imagePreview').style.display='none';}
+  $('aiStatus').textContent='';
+  $('entryDialog').showModal();
+}
+$('addFood').onclick=$('addFoodTop').onclick=()=>openEntry();
+$('cancelEntry').onclick=()=>$('entryDialog').close();
+
+$('entryForm').onsubmit=e=>{
+  e.preventDefault();const x=dayData();
+  const name=$('entryName').value.trim();
+  const kcalVal=$('entryKcal').value;
+  if(!name||kcalVal===''){showToast('请填写食物名称和总热量');return;}
+  const record={
+    name,
+    grams:$('entryGrams').value?Number($('entryGrams').value):'',
+    per100:$('entryPer100').value!==''?Number($('entryPer100').value):'',
+    kcal:Number(kcalVal),
+    protein:aiNutrients.protein||0,
+    fiber:aiNutrients.fiber||0,
+    image:imageData
+  };
+  if(editingFoodIndex>=0&&editingFoodIndex<x.foods.length){x.foods[editingFoodIndex]=record;}
+  else{x.foods.push(record);}
+  if(save()){$('entryDialog').close();render();if(!$('calendarPage').classList.contains('hidden'))renderCalendar();}
+};
+
+function openWeightModal(targetDate){
+  const dk=(typeof targetDate==='string'&&targetDate)?targetDate:key(current);
+  $('weightDateInput').value=dk;
+  $('weightInput').value=(data[dk]&&data[dk].weight)||'';
+  $('weightDialog').showModal();
+}
+$('weightEdit').onclick=()=>openWeightModal();
+$('addWeightFromPage').onclick=()=>openWeightModal();
+$('weightDateInput').onchange=()=>{
+  const dk=$('weightDateInput').value;
+  $('weightInput').value=(data[dk]&&data[dk].weight)||'';
+};
+$('cancelWeight').onclick=()=>$('weightDialog').close();
+$('weightForm').onsubmit=e=>{
+  e.preventDefault();
+  const dk=$('weightDateInput').value||key(current);
+  const val=$('weightInput').value.trim();
+  if(!val){showToast('请输入体重数值');return;}
+  if(!data[dk])data[dk]={foods:[],activities:[],weight:''};
+  data[dk].weight=val;
+  save();$('weightDialog').close();render();
+};
+
+$('openAiSettings').onclick=()=>{
+  $('aiProvider').value=aiCfg.provider||'gemini';
+  $('aiBaseUrl').value=aiCfg.baseUrl||'';
+  $('aiModel').value=aiCfg.model||'';
+  $('aiKey').value=aiCfg.key||'';
+
+  $('openaiExtra').classList.toggle('hidden',$('aiProvider').value!=='openai');
+  $('aiDialog').showModal();
+};
+$('aiProvider').onchange=()=>$('openaiExtra').classList.toggle('hidden',$('aiProvider').value!=='openai');
+$('cancelAi').onclick=()=>$('aiDialog').close();
+$('aiForm').onsubmit=e=>{
+  e.preventDefault();
+  aiCfg={
+    provider:$('aiProvider').value,
+    baseUrl:$('aiBaseUrl').value.trim(),
+    model:$('aiModel').value.trim(),
+    key:$('aiKey').value.trim()
+  };
+  try{localStorage.setItem('daily-record-ai-cfg',JSON.stringify(aiCfg));}catch(err){}
+  $('aiDialog').close();
+  render();
+  showToast('设置已保存');
+};
+
+$('prevDay').onclick=()=>{current.setDate(current.getDate()-1);render();};
+$('nextDay').onclick=()=>{current.setDate(current.getDate()+1);render();};
+$('prevMonth').onclick=()=>{monthView.setMonth(monthView.getMonth()-1);renderCalendar();};
+$('nextMonth').onclick=()=>{monthView.setMonth(monthView.getMonth()+1);renderCalendar();};
+render();
+</script>
+</body></html>
